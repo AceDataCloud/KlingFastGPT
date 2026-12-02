@@ -8,7 +8,7 @@
 
 ## 从零开始
 
-1. 使用 FastGPT 4.15 或更新版本。上架后在插件市场搜索 **Ace Data Cloud Kling**，核对作者是 **Ace Data Cloud**。上架前，企业版或自部署管理员可构建并上传本仓库的 .pkg；FastGPT 云服务目前不支持用户直接上传自定义插件。
+1. 使用 FastGPT 4.15 或更新版本。在插件市场搜索 **Ace Data Cloud Kling**，核对作者为 **Ace Data Cloud** 后安装。自部署的管理员也可构建并上传本仓库的 `.pkg`。
 2. 登录 [Ace Data Cloud 应用管理](https://platform.acedata.cloud/console/applications)，打开 **General Application**，确认 Kling 权限、余额和当期价格。点击下图 **1** 复制密钥，或选择 **2 Manage Keys → Create** 新建 FastGPT 专用密钥。若开启 Allowed APIs，同时允许 /kling/videos and /kling/tasks。在 FastGPT 插件配置的 **Ace Data Cloud API key** 只填令牌本身，不加 Bearer 或引号。
 
 ![Ace Data Cloud 的真实应用密钥界面，密钥已遮挡](assets/get-api-key-en.png)
@@ -21,6 +21,8 @@
 | Mode | std |
 | Duration | 5 |
 | Aspect Ratio | 16:9 |
+
+0.2.5 或更高版本在省略这些字段时会使用以上默认值。图生视频选择 `image2video` 并填写 HTTPS **Start image URL**；尾帧有模型限制，`kling-v3-turbo` 不支持尾帧。续写选择 `extend`，填写已有视频 ID，并明确选择 `kling-v1`、`kling-v1-6` 或 `kling-v2-5-turbo`。其他 Kling 接口及高级参考控制暂未在此插件开放。组合限制和价格请查看 [API 指南](https://platform.acedata.cloud/documents/kling-videos)。
 
 **Prompt**：A teal cube on a cream table, gentle camera orbit, studio lighting, no text.
 

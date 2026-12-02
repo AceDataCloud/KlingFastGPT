@@ -27,30 +27,49 @@ const outputSchema = z.object({
   costCredits: z.number().nullable().meta({ title: 'Reported Credits' } satisfies OutputSchemaMetaType)
 });
 
+const httpsUrl = z.string().trim().url().startsWith('https://').meta({ format: 'uri' });
+const generateInput = z.object({
+  prompt: z.string().trim().min(1).max(10000).meta({ title: 'Prompt', isToolParam: true } satisfies InputSchemaMetaType),
+  model: z.string().trim().min(1).max(256).default('kling-v3-turbo').meta({ title: 'Model', description: 'For extend choose kling-v1, kling-v1-6 or kling-v2-5-turbo. Model choice affects price.' } satisfies InputSchemaMetaType),
+  mode: z.string().trim().min(1).max(256).default('std').meta({ title: 'Mode' } satisfies InputSchemaMetaType),
+  duration: z.number().int().min(3).max(15).default(5).meta({ title: 'Duration' } satisfies InputSchemaMetaType),
+  aspect_ratio: z.string().trim().min(1).max(256).default('16:9').meta({ title: 'Aspect Ratio' } satisfies InputSchemaMetaType),
+  action: z.enum(['text2video', 'image2video', 'extend']).default('text2video').meta({ title: 'Action' } satisfies InputSchemaMetaType),
+  startImageUrl: httpsUrl.optional().meta({ title: 'Start image URL', description: 'HTTPS first frame, required for image-to-video.' } satisfies InputSchemaMetaType),
+  endImageUrl: httpsUrl.optional().meta({ title: 'End image URL', description: 'Optional HTTPS end frame; model and duration restrictions apply.' } satisfies InputSchemaMetaType),
+  videoId: z.string().trim().min(1).optional().meta({ title: 'Existing video ID', description: 'Required to extend an existing Kling video.' } satisfies InputSchemaMetaType),
+}).superRefine((input, ctx) => {
+  const issue = (path: string, message: string) => ctx.addIssue({ code: 'custom', path: [path], message });
+  if (input.action === 'image2video' && !input.startImageUrl) issue('startImageUrl', 'Image-to-video requires a start image URL.');
+  if (input.action !== 'image2video' && (input.startImageUrl || input.endImageUrl)) issue('action', 'Choose image-to-video when providing frame images.');
+  if (input.endImageUrl && !input.startImageUrl) issue('startImageUrl', 'An end frame also requires a start frame.');
+  if (input.action === 'extend' && !input.videoId) issue('videoId', 'Extend requires an existing video ID.');
+  if (input.action !== 'extend' && input.videoId) issue('videoId', 'An existing video ID is only used for extend.');
+  if (input.action === 'extend' && !['kling-v1', 'kling-v1-6', 'kling-v2-5-turbo'].includes(input.model)) issue('model', 'Extend supports kling-v1, kling-v1-6 or kling-v2-5-turbo.');
+  if (input.model === 'kling-v3-turbo' && input.endImageUrl) issue('endImageUrl', 'kling-v3-turbo does not support an end frame.');
+});
+
 const generateHandler = createToolHandler({
-  inputSchema: z.object({
-    prompt: z.string().trim().min(1).max(10000).meta({ title: 'Prompt', isToolParam: true } satisfies InputSchemaMetaType),
-    model: z.string().trim().min(1).max(256).default('kling-v3-turbo').meta({ title: 'Model' } satisfies InputSchemaMetaType),
-    mode: z.string().trim().min(1).max(256).default('std').meta({ title: 'Mode' } satisfies InputSchemaMetaType),
-    duration: z.number().int().min(3).max(15).default(5).meta({ title: 'Duration' } satisfies InputSchemaMetaType),
-    aspect_ratio: z.string().trim().min(1).max(256).default('16:9').meta({ title: 'Aspect Ratio' } satisfies InputSchemaMetaType),
-  }),
+  inputSchema: generateInput,
   outputSchema,
   secretSchema,
-  handler: async (input, ctx) => submitGeneration(input, ctx.secrets?.apiKey ?? '')
+  // FastGPT can invoke handlers without first applying schema defaults or validation.
+  handler: async (input, ctx) => submitGeneration(generateInput.parse(input), ctx.secrets?.apiKey ?? '')
+});
+
+const retrieveInput = z.object({
+  taskId: z.string().trim().min(1).meta({
+    title: 'Task ID',
+    description: 'Bind to Generate → Task ID. Querying this ID does not generate again.',
+    isToolParam: true
+  } satisfies InputSchemaMetaType)
 });
 
 const retrieveHandler = createToolHandler({
-  inputSchema: z.object({
-    taskId: z.string().trim().min(1).meta({
-      title: 'Task ID',
-      description: 'Bind to Generate → Task ID. Querying this ID does not generate again.',
-      isToolParam: true
-    } satisfies InputSchemaMetaType)
-  }),
+  inputSchema: retrieveInput,
   outputSchema,
   secretSchema,
-  handler: async (input, ctx) => retrieveTask(input.taskId, ctx.secrets?.apiKey ?? '')
+  handler: async (input, ctx) => retrieveTask(retrieveInput.parse(input).taskId, ctx.secrets?.apiKey ?? '')
 });
 
 const batchOutputSchema = z.object({
@@ -68,28 +87,30 @@ const batchOutputSchema = z.object({
   })).meta({ title: 'Tasks' } satisfies OutputSchemaMetaType)
 });
 
+const batchInput = z.object({
+  taskIds: z.array(z.string().trim().min(1)).min(1).max(20).meta({
+    title: 'Task IDs',
+    description: 'Existing task IDs only. Batch retrieval never submits a new generation.'
+  } satisfies InputSchemaMetaType)
+});
+
 const batchHandler = createToolHandler({
-  inputSchema: z.object({
-    taskIds: z.array(z.string().trim().min(1)).min(1).max(20).meta({
-      title: 'Task IDs',
-      description: 'Existing task IDs only. Batch retrieval never submits a new generation.'
-    } satisfies InputSchemaMetaType)
-  }),
+  inputSchema: batchInput,
   outputSchema: batchOutputSchema,
   secretSchema,
-  handler: async (input, ctx) => retrieveTasks(input.taskIds, ctx.secrets?.apiKey ?? '')
+  handler: async (input, ctx) => retrieveTasks(batchInput.parse(input).taskIds, ctx.secrets?.apiKey ?? '')
 });
 
 export default defineToolSet({
   manifest: {
     pluginId: 'acedataKling',
-    version: '0.2.4',
+    version: '0.2.5',
     name: { en: 'Ace Data Cloud Kling', 'zh-CN': 'Ace Data Cloud Kling 视频' },
     description: {
       en: 'Generate video with Kling through Ace Data Cloud and retrieve the same task.',
       'zh-CN': '通过 Ace Data Cloud Kling 视频生成并查询同一任务。'
     },
-    versionDescription: { en: 'Update bundled Zod to 4.6.6', 'zh-CN': '升级包内 Zod 至 4.6.6' },
+    versionDescription: { en: 'Honor host defaults and add image and extend actions', 'zh-CN': '兼容宿主默认值并支持图生和续写' },
     author: 'Ace Data Cloud',
     repoUrl: 'https://github.com/AceDataCloud/KlingFastGPT',
     tutorialUrl: 'https://github.com/AceDataCloud/KlingFastGPT#quick-start',
