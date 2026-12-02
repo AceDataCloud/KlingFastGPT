@@ -8,7 +8,7 @@ Generate video and retrieve the result in a FastGPT workflow. [简体中文](REA
 
 ### 1. Install
 
-Use FastGPT 4.15 or later. Once published, search FastGPT Marketplace for **Ace Data Cloud Kling** and verify the author is **Ace Data Cloud**. Before listing, a business or self-hosted administrator can build and upload this repository's .pkg. FastGPT Cloud does not currently allow direct custom plugin uploads.
+Use FastGPT 4.15 or later. In FastGPT Marketplace, search for **Ace Data Cloud Kling** by **Ace Data Cloud** and install the plugin. Self-hosted administrators can also build and upload this repository's `.pkg`.
 
 ### 2. Get an API key
 
@@ -26,6 +26,8 @@ In **Studio → Create Agent → Workflow**, start with **Process starts**. From
 | Mode | std |
 | Duration | 5 |
 | Aspect Ratio | 16:9 |
+
+Version 0.2.5 or later applies these defaults when omitted. For image-to-video, choose `image2video` and supply an HTTPS **Start image URL**; optional end frames have model restrictions and are not supported by `kling-v3-turbo`. For `extend`, provide an existing video ID and explicitly choose `kling-v1`, `kling-v1-6`, or `kling-v2-5-turbo`. Other Kling endpoints and advanced reference controls are not yet exposed by this plugin. Check the [API guide](https://platform.acedata.cloud/documents/kling-videos) and current pricing for supported combinations.
 
 **Prompt**: A teal cube on a cream table, gentle camera orbit, studio lighting, no text.
 

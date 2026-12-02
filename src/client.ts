@@ -13,6 +13,10 @@ export type GenerateInput = {
   mode: string;
   duration: number;
   aspect_ratio: string;
+  action?: 'text2video' | 'image2video' | 'extend' | undefined;
+  startImageUrl?: string | undefined;
+  endImageUrl?: string | undefined;
+  videoId?: string | undefined;
 };
 
 const GENERATE_PATH = '/kling/videos';
@@ -109,7 +113,10 @@ export async function submitGeneration(input: GenerateInput, apiKey: string): Pr
     mode: input.mode,
     duration: input.duration,
     aspect_ratio: input.aspect_ratio,
-    action: 'text2video',
+    action: input.action ?? 'text2video',
+    ...(input.startImageUrl ? { start_image_url: input.startImageUrl } : {}),
+    ...(input.endImageUrl ? { end_image_url: input.endImageUrl } : {}),
+    ...(input.videoId ? { video_id: input.videoId } : {}),
     async: true,
   };
   const body = await post(GENERATE_PATH, apiKey, payload);
