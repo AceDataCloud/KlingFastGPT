@@ -8,7 +8,6 @@ import {
 import z from 'zod';
 
 import { submitGeneration, retrieveTask, retrieveTasks } from './src/client.ts';
-import type { TaskResult } from './src/client.ts';
 
 const secretSchema = z.object({
   apiKey: z.string().min(1).meta({
@@ -24,7 +23,10 @@ const outputSchema = z.object({
   status: z.enum(['pending', 'succeeded', 'failed']).meta({ title: 'Task status' } satisfies OutputSchemaMetaType),
   success: z.boolean().meta({ title: 'Succeeded' } satisfies OutputSchemaMetaType),
   mediaUrls: z.array(z.string()).meta({ title: 'Media URLs' } satisfies OutputSchemaMetaType),
-  costCredits: z.number().nullable().meta({ title: 'Reported Credits' } satisfies OutputSchemaMetaType)
+  costCredits: z.number().nullable().meta({ title: 'Reported Credits' } satisfies OutputSchemaMetaType),
+  videoId: z.string().optional().meta({ title: 'Delivered Kling video ID' } satisfies OutputSchemaMetaType),
+  durationSeconds: z.number().positive().optional().meta({ title: 'Delivered video duration (seconds)' } satisfies OutputSchemaMetaType),
+  errorCode: z.literal('missing_video').optional().meta({ title: 'Result error' } satisfies OutputSchemaMetaType)
 });
 
 const httpsUrl = z.string().trim().url().startsWith('https://').meta({ format: 'uri' });
@@ -77,14 +79,7 @@ const batchOutputSchema = z.object({
   success: z.boolean().meta({ title: 'All succeeded' } satisfies OutputSchemaMetaType),
   taskIds: z.array(z.string()).meta({ title: 'Requested task IDs' } satisfies OutputSchemaMetaType),
   mediaUrls: z.array(z.string()).meta({ title: 'Completed media URLs' } satisfies OutputSchemaMetaType),
-  items: z.array(z.object({
-    taskId: z.string(),
-    traceId: z.string(),
-    status: z.enum(['pending', 'succeeded', 'failed']),
-    success: z.boolean(),
-    mediaUrls: z.array(z.string()),
-    costCredits: z.number().nullable(),
-  })).meta({ title: 'Tasks' } satisfies OutputSchemaMetaType)
+  items: z.array(outputSchema).meta({ title: 'Tasks' } satisfies OutputSchemaMetaType)
 });
 
 const batchInput = z.object({
@@ -104,13 +99,13 @@ const batchHandler = createToolHandler({
 export default defineToolSet({
   manifest: {
     pluginId: 'acedataKling',
-    version: '0.2.5',
+    version: '0.2.6',
     name: { en: 'Ace Data Cloud Kling', 'zh-CN': 'Ace Data Cloud Kling 视频' },
     description: {
       en: 'Generate video with Kling through Ace Data Cloud and retrieve the same task.',
       'zh-CN': '通过 Ace Data Cloud Kling 视频生成并查询同一任务。'
     },
-    versionDescription: { en: 'Honor host defaults and add image and extend actions', 'zh-CN': '兼容宿主默认值并支持图生和续写' },
+    versionDescription: { en: 'Deliver final Kling video results and verify the original task', 'zh-CN': '交付 Kling 成片并核对原任务' },
     author: 'Ace Data Cloud',
     repoUrl: 'https://github.com/AceDataCloud/KlingFastGPT',
     tutorialUrl: 'https://github.com/AceDataCloud/KlingFastGPT#quick-start',

@@ -65,7 +65,10 @@ test.each([
 });
 
 test('host trims existing task IDs and only queries them', async () => {
-  const fetch = mockAcceptedTask();
+  const fetch=vi.fn()
+    .mockResolvedValueOnce(Response.json({id:'task-1',status:'pending'}))
+    .mockResolvedValueOnce(Response.json({items:[{id:'task-1',status:'pending'}],count:1}));
+  vi.stubGlobal('fetch',fetch);
   await plugin.getToolHandler('retrieveTask')!.handler({ taskId: ' task-1 ' } as never, context);
   expect(fetch.mock.calls[0][0]).toBe('https://api.acedata.cloud/kling/tasks');
   expect(JSON.parse(fetch.mock.calls[0][1].body)).toEqual({ action: 'retrieve', id: 'task-1' });
