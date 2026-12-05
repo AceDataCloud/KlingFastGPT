@@ -76,3 +76,7 @@ Local secret files are ignored by Git. Do not publish them.
 | timeout / 5xx / failed | Inspect the original task and request history before resubmitting. Give support the task or trace ID, never your key. |
 
 The plugin sends the selected inputs and token to api.acedata.cloud. Calls follow [current pricing](https://platform.acedata.cloud/models). [Privacy](PRIVACY.md) · [Source and support](https://github.com/AceDataCloud/KlingFastGPT/issues).
+
+## Final video results in 0.2.6
+
+Read `mediaUrls` from the original successful task for playable videos. `videoId` can be bound to Extend, and `durationSeconds` is the API-reported output duration when available. A finished task with only a cover image returns `missing_video`. A pending task keeps its original ID and withholds previews.

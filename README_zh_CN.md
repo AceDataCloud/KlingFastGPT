@@ -62,3 +62,7 @@ pnpm exec fastgpt-plugin debug . --run --tool retrieveTask --input-file examples
 本地密钥文件已由 Git 忽略。401/403 检查密钥、权限与余额；400 核对参数；429 降低并发；超时、5xx 或任务失败先查原任务和请求记录，不要自动重试付费生成。客服只需 taskId 或 traceId，不需要密钥。
 
 插件只向 api.acedata.cloud 发送所选输入和令牌。[隐私说明](PRIVACY.md) · [源码与问题反馈](https://github.com/AceDataCloud/KlingFastGPT/issues)。
+
+## 0.2.6 成片结果
+
+原任务成功后从 `mediaUrls` 取可播放成片。`videoId` 可绑定至续写，`durationSeconds` 是 API 返回的实际时长。完成却只有封面时显示 `missing_video`，未完成任务保留原 ID 并隐藏预览。
